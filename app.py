@@ -107,6 +107,50 @@ def feature_2_evaluate_quote():
     print('>>> 评估结论: [高性价比 / 低于市场价] 报价低于预测公允值，建议尽快锁定！')
 
 
+def feature_3_annual_cost_and_compare():
+  print('\n========================================')
+  print('   [功能 3] 年度总成本测算与减配省钱对比')
+  print('========================================')
+  base_df = get_house_input()
+  deposit_months = int(
+      input('\n请输入押金月数 (印度租房常见 2~6 个月, 例如 3): ')
+  )
+
+  base_monthly = predict_real_rent(base_df)
+  # 若通过中介成交则产生 1 个月中介费，直租房东则免中介费
+  is_agent = 'Agent' in base_df['Point of Contact'].values[0]
+  brokerage_fee = base_monthly if is_agent else 0.0
+  deposit_amount = base_monthly * deposit_months
+  annual_rent = base_monthly * 12
+  first_year_cash_out = annual_rent + deposit_amount + brokerage_fee
+
+  print('\n--- 当前方案年度居住成本明细 ---')
+  print(f'预测月租金             : ₹{base_monthly:,.2f}')
+  print(f'全年 12 个月纯租金     : ₹{annual_rent:,.2f}')
+  print(f'一次性押金 ({deposit_months} 个月)     : ₹{deposit_amount:,.2f}')
+  print(
+      f'中介服务费             : ₹{brokerage_fee:,.2f}'
+      f" ({'含1个月中介费' if is_agent else '房东直租免中介费'})"
+  )
+  print(f'>>> 首年总现金支出预算 : ₹{first_year_cash_out:,.2f}')
+
+  # What-If 对比方案：转为 Unfurnished 毛坯 + Contact Owner 房东直租
+  alt_df = base_df.copy()
+  alt_df['Furnishing Status'] = 'Unfurnished'
+  alt_df['Point of Contact'] = 'Contact Owner'
+  alt_monthly = predict_real_rent(alt_df)
+  alt_annual_rent = alt_monthly * 12
+  saved_annual = (annual_rent + brokerage_fee) - alt_annual_rent
+
+  print('\n--- 智能省钱方案对比 (转为 Unfurnished + 房东直租) ---')
+  print(f'优化方案预测月租金     : ₹{alt_monthly:,.2f}')
+  print(f'优化方案首年纯支出     : ₹{alt_annual_rent:,.2f} (免中介费)')
+  if saved_annual > 0:
+    print(f'>>> 预计首年净节省支出 : ₹{saved_annual:,.2f} INR！')
+  else:
+    print('>>> 当前方案已接近最优性价比配置！')
+
+
 def main():
   while True:
     print('\n========================================')
@@ -114,6 +158,7 @@ def main():
     print('========================================')
     print('1. 合理月租金智能预测')
     print('2. 房东报价性价比评估 (高估/低估判断)')
+    print('3. 年度总成本测算与省钱方案对比')
     print('0. 退出程序')
     choice = input('请选择功能编号: ').strip()
 
@@ -121,6 +166,8 @@ def main():
       feature_1_predict_rent()
     elif choice == '2':
       feature_2_evaluate_quote()
+    elif choice == '3':
+      feature_3_annual_cost_and_compare()
     elif choice == '0':
       print('感谢使用，程序已退出！')
       break
